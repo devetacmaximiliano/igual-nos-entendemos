@@ -8,10 +8,22 @@ Podés buscar por **expresión**, por **lo que querés decir** o por **lugar**. 
 
 | Archivo | Contenido |
 | --- | --- |
-| [Glosario general](data/glosario_argentino.csv) | 293 entradas con definiciones, ejemplos, equivalentes y fuentes cuando están disponibles. Cada fila representa una forma en un sentido concreto. |
-| [Índice regional](data/glosario_por_provincia.csv) | 92 registros geográficos con al menos uno en cada una de las 23 provincias. Una acepción puede aparecer varias veces si tiene evidencia en distintos lugares. |
+| [Glosario general](data/glosario_argentino.csv) | 337 entradas con definiciones, ejemplos, equivalentes y fuentes cuando están disponibles. Cada fila representa una forma en un sentido concreto. |
+| [Índice regional](data/glosario_por_provincia.csv) | 112 registros geográficos con al menos uno en cada una de las 23 provincias. Una acepción puede aparecer varias veces si tiene evidencia en distintos lugares. |
 
 Los dos CSV están en UTF-8 y usan coma como separador. Se pueden abrir en una planilla o importar como datos. Si la planilla muestra todo en una sola columna, elegí coma como delimitador al importar.
+
+## Visor interactivo
+
+Abrí [index.html](index.html) en el navegador y usá **Cargar CSV** para elegir los dos archivos de `data/`. La vista **Cobertura** permite ver qué temas tienen menos acepciones, cuáles están por validar y dónde faltan fuentes, registros regionales o datos de consulta.
+
+Cada resultado muestra la frase de la columna `ejemplo`. Si filtrás por un lugar con un ejemplo propio en el índice regional, el listado muestra ese uso.
+
+Para que el visor lea los CSV del proyecto cada vez que recargás la página, levantá un servidor local desde la raíz del repo y abrí [http://127.0.0.1:8765](http://127.0.0.1:8765).
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1
+```
 
 ## Cómo leer el glosario
 
@@ -23,7 +35,7 @@ Los dos CSV están en UTF-8 y usan coma como separador. Se pueden abrir en una p
 | `equivalente`, `definicion`, `ejemplo` | Una manera llana de decirlo, una explicación del sentido y una frase para ver cómo funciona. Los ejemplos ilustran el uso. Para ver un testimonio o una cita, consultá la fuente de la fila. |
 | `tipo`, `tema`, `registro` | Clase de entrada, tema y nivel de uso, como coloquial, general, jerga o vulgar. |
 | `zona_documentada`, `nota` | Lugar documentado y detalles de uso, como el tono, una grafía alternativa o la fecha de un registro histórico. |
-| `estado`, `fuente`, `url_fuente` | `documentado` señala una entrada respaldada por una fuente. `aportado` identifica aportes de la charla original con su procedencia. `por_validar` indica una entrada pendiente de contrastar. |
+| `estado`, `fuente`, `url_fuente` | `documentado` señala una entrada respaldada por una fuente. `aportado` identifica aportes de la charla original con su procedencia. `por_validar` indica una entrada pendiente de contrastar. Puede incluir una fuente histórica o parcial y una nota sobre lo que falta verificar. |
 | `n_consultados`, `n_la_usan`, `n_la_reconocen` | Conteos opcionales de una misma consulta. Si de ocho personas dos dicen *lompa* y siete reconocen ese sentido, se carga `8`, `2` y `7`. Un campo vacío indica que el dato todavía falta. |
 
 El índice añade `provincia`, `localidad`, `region` y `tipo_evidencia`. Cuando la fuente ubica una voz en una región amplia, como el Noroeste argentino, el registro usa `region`. Una ubicación indica dónde se documentó esa acepción. La misma expresión puede circular en otros lugares.
