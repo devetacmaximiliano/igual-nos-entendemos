@@ -2,13 +2,32 @@
 
 Glosario colaborativo del habla argentina. Nació de una charla entre amigos sobre palabras que entendemos aunque las usemos poco, las distintas maneras de nombrar lo mismo y los dichos que cambian según la provincia o el grupo.
 
+Queremos registrar cómo hablamos en la Argentina, con las palabras que salen en casa, en el barrio, en el laburo y entre amigos. El mismo maíz inflado puede ser *pochoclo*, *pororó*, *pururú* o *pipoca*. Y para decir que nos vamos, alguien se toma el palo, otro raja y otro pica llanta.
+
 Podés buscar por **expresión**, por **lo que querés decir** o por **lugar**. Por ejemplo, *llanta* puede referirse a una zapatilla y *picar llanta* quiere decir irse en registros de Córdoba. Para aceptar una propuesta, el glosario reúne *dale*, *de una* y *meta*.
+
+La polisemia aparece cuando una palabra tiene varios sentidos. La frase, el tono y el lugar ayudan a interpretarlos. *Manso* describe a un perro tranquilo y también puede intensificar, como en *mansa fila*, un uso documentado en Mendoza. En *fui un boludo* hay un reproche y en *boludo, mirá esto* puede haber confianza.
+
+## Cómo colaborar
+
+Si en tu casa le dicen distinto a algo, conocés otro sentido de una palabra o te acordás de un dicho que escuchabas siempre, podés [proponerlo en GitHub](https://github.com/devetacmaximiliano/igual-nos-entendemos/issues/new). También sirve aportar un ejemplo o un lugar donde se usa una expresión que ya figura.
+
+Podés empezar con los datos que tengas.
+
+- **La palabra o frase**, escrita como la usás o la escuchaste.
+- **Qué quiere decir** y una frase breve donde se entienda ese sentido.
+- **Dónde o con quién aparece**, por ejemplo en una localidad, en tu familia, en la escuela o en el laburo. Si el tono importa, contanos si se dice en confianza, en joda o como reproche.
+- **Tu relación con la expresión**. ¿La usás, la escuchaste de alguien o la entendés aunque casi nunca la digas? Si tenés una fuente o un registro, sumalo.
+
+Un ejemplo de aporte sería «Me tomo el micro al centro», donde *micro* significa *colectivo urbano* en Mar del Plata.
+
+Si preferís editar los CSV, podés mandar un pull request con los pasos de [Cómo sumar una entrada](#cómo-sumar-una-entrada).
 
 ## Archivos
 
 | Archivo | Contenido |
 | --- | --- |
-| [Glosario general](data/glosario_argentino.csv) | 337 entradas con definiciones, ejemplos, equivalentes y fuentes cuando están disponibles. Cada fila representa una forma en un sentido concreto. |
+| [Glosario general](data/glosario_argentino.csv) | 344 entradas con definiciones, ejemplos, equivalentes y fuentes cuando están disponibles. Cada fila representa una forma en un sentido concreto. |
 | [Índice regional](data/glosario_por_provincia.csv) | 112 registros geográficos con al menos uno en cada una de las 23 provincias. Una acepción puede aparecer varias veces si tiene evidencia en distintos lugares. |
 
 Los dos CSV están en UTF-8 y usan coma como separador. Se pueden abrir en una planilla o importar como datos. Si la planilla muestra todo en una sola columna, elegí coma como delimitador al importar.
@@ -18,6 +37,8 @@ Los dos CSV están en UTF-8 y usan coma como separador. Se pueden abrir en una p
 Abrí [index.html](index.html) en el navegador y usá **Cargar CSV** para elegir los dos archivos de `data/`. La vista **Cobertura** permite ver qué temas tienen menos acepciones, cuáles están por validar y dónde faltan fuentes, registros regionales o datos de consulta.
 
 Cada resultado muestra la frase de la columna `ejemplo`. Si filtrás por un lugar con un ejemplo propio en el índice regional, el listado muestra ese uso.
+
+En **Sentidos** podés comparar acepciones agrupadas por lema, cada una con su ejemplo, registro y notas de uso. Las variantes que comparten un mismo `id_concepto` se muestran junto al sentido correspondiente.
 
 Para que el visor lea los CSV del proyecto cada vez que recargás la página, levantá un servidor local desde la raíz del repo y abrí [http://127.0.0.1:8765](http://127.0.0.1:8765).
 

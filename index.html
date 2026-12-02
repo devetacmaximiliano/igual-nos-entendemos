@@ -117,6 +117,19 @@
     .badge[data-state="aportado"] { color: var(--blue); background: var(--blue-soft); }
     .pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 12px 16px; color: var(--muted); font-size: .83rem; }
     .section-heading p, .coverage-note { color: var(--muted); margin-top: 5px; }
+    .senses-layout { display: grid; grid-template-columns: minmax(155px, 220px) minmax(0, 1fr); gap: 24px; margin-top: 22px; }
+    .senses-picker p { margin-top: 8px; color: var(--muted); font-size: .82rem; }
+    .senses-word { padding-bottom: 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    .senses-word h3 { font: 600 1.85rem/1.15 Georgia, serif; letter-spacing: -.025em; }
+    .senses-word p { color: var(--muted); font-size: .83rem; margin-top: 4px; }
+    .senses-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin: 13px 0 0; padding: 0; list-style: none; }
+    .sense-item { display: flex; flex-direction: column; align-items: start; gap: 8px; min-width: 0; padding: 15px; overflow-wrap: anywhere; }
+    .sense-item h4 { margin: 0; font-size: 1rem; line-height: 1.3; }
+    .sense-example { font: 1.14rem/1.4 Georgia, serif; quotes: "«" "»"; }
+    .sense-note, .sense-variants { color: var(--muted); font-size: .83rem; }
+    .sense-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; font-size: .77rem; color: var(--muted); }
+    .sense-detail { margin-left: -8px; padding-left: 7px; padding-right: 7px; }
+    .sense-variants button { min-height: 31px; padding: 3px 6px; }
     .coverage-queue { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0 25px; }
     .coverage-queue strong { margin-left: 8px; color: var(--accent); font-variant-numeric: tabular-nums; }
     .coverage-columns { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; }
@@ -160,7 +173,7 @@
       .totals { gap: 14px; }
       .totals dd { font-size: 1.25rem; }
       .totals dt { font-size: .72rem; }
-      nav { gap: 14px; }
+      nav { gap: clamp(6px, 2.5vw, 14px); }
       nav button { font-size: .87rem; }
       main { padding-top: 18px; }
       .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; }
@@ -171,6 +184,7 @@
       .result-context { flex-direction: row; flex-wrap: wrap; gap: 0 8px; font-size: .78rem; }
       .result-theme { color: var(--muted); }
       .coverage-columns { grid-template-columns: 1fr; gap: 20px; }
+      .senses-layout { grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
       .section-heading h2 { font-size: 1.7rem; }
     }
     @media (prefers-reduced-motion: no-preference) {
@@ -196,6 +210,7 @@
     <div class="navigation">
       <nav aria-label="Vistas del glosario">
         <button type="button" aria-current="page" data-view="explore">Explorar</button>
+        <button type="button" data-view="senses">Sentidos</button>
         <button type="button" data-view="coverage">Cobertura</button>
       </nav>
       <button type="button" class="quiet-button" id="choose-files">
@@ -268,6 +283,27 @@
         </div>
       </section>
 
+      <section id="senses-view" aria-labelledby="senses-title" hidden>
+        <div class="section-heading">
+          <h2 id="senses-title">Una palabra, varios sentidos</h2>
+          <p>Compará cómo cambia lo que queremos decir según la frase, el tono o el lugar.</p>
+        </div>
+        <div class="senses-layout" id="senses-layout">
+          <div class="senses-picker">
+            <label for="senses-select">Palabra o expresión<select id="senses-select"></select></label>
+            <p id="senses-count"></p>
+          </div>
+          <div>
+            <div class="senses-word">
+              <h3 id="senses-name"></h3>
+              <p id="senses-summary" aria-live="polite"></p>
+            </div>
+            <ul class="senses-list" id="senses-list" aria-label="Sentidos de la palabra seleccionada"></ul>
+          </div>
+        </div>
+        <p class="surface empty-state" id="senses-empty" hidden>El CSV cargado todavía no tiene palabras con varios sentidos registrados.</p>
+      </section>
+
       <section id="coverage-view" aria-labelledby="coverage-title" hidden>
         <div class="section-heading">
           <h2 id="coverage-title">Cobertura del glosario</h2>
@@ -338,7 +374,8 @@
     const regionalFields = ["id", "provincia", "localidad", "region", "tipo_evidencia", "fuente", "url_fuente"];
     const state = {
       entries: null, regional: null, matchingRegional: [], evidence: new Map(),
-      places: new Map(), searchIndex: new Map(), page: 1, view: "explore"
+      places: new Map(), searchIndex: new Map(), senses: new Map(), senseKey: "",
+      page: 1, view: "explore"
     };
 
     function parseCsv(csv) {
@@ -411,6 +448,25 @@
       return [...new Set([row.localidad, row.provincia, row.region].filter(Boolean))].join(", ");
     }
 
+    const lemmaOf = (entry) => (entry.lema || entry.forma).trim();
+    const lemmaKey = (value) => value.normalize("NFC").toLocaleLowerCase("es-AR");
+
+    function indexSenses() {
+      const lemmas = new Map();
+      for (const entry of state.entries) {
+        if (!entry.id_concepto) continue;
+        const label = lemmaOf(entry);
+        const key = lemmaKey(label);
+        const group = lemmas.get(key) || { label, key, meanings: new Map() };
+        const forms = group.meanings.get(entry.id_concepto) || [];
+        forms.push(entry);
+        group.meanings.set(entry.id_concepto, forms);
+        lemmas.set(key, group);
+      }
+      state.senses = new Map([...lemmas].filter(([, group]) => group.meanings.size > 1)
+        .sort(([, a], [, b]) => collator.compare(a.label, b.label)));
+    }
+
     function indexData() {
       const validIds = new Set(state.entries.map((entry) => entry.id));
       state.matchingRegional = (state.regional || []).filter((row) => validIds.has(row.id));
@@ -436,9 +492,10 @@
         const evidenceTerms = (state.evidence.get(entry.id) || []).flatMap((row) => [locationOf(row), row.ejemplo]);
         return [entry.id, normalize([
           entry.id, entry.forma, entry.lema, entry.equivalente, entry.definicion, entry.ejemplo,
-          entry.tema, entry.id_concepto, entry.registro, entry.zona_documentada, ...evidenceTerms
+          entry.tema, entry.id_concepto, entry.registro, entry.zona_documentada, entry.nota, ...evidenceTerms
         ].join(" "))];
       }));
+      indexSenses();
     }
 
     function optionsFor(select, emptyLabel, options) {
@@ -573,6 +630,18 @@
         details.push(make("p", `Consultados: ${entry.n_consultados || "—"} · La usan: ${entry.n_la_usan || "—"} · La reconocen: ${entry.n_la_reconocen || "—"}`));
       }
       if (entry.nota) details.push(make("p", entry.nota, "detail-note"));
+      const group = state.senses.get(lemmaKey(lemmaOf(entry)));
+      if (group && state.view !== "senses") {
+        const compare = make("button", `Comparar ${number.format(group.meanings.size)} sentidos`, "quiet-button");
+        compare.type = "button";
+        compare.addEventListener("click", () => {
+          get("detail").close();
+          state.senseKey = group.key;
+          showView("senses");
+          get("senses-select").focus();
+        });
+        details.push(compare);
+      }
       details.push(make("h3", "Fuente"), sourceLink(entry.fuente, entry.url_fuente));
       const evidence = state.evidence.get(entry.id) || [];
       if (evidence.length) {
@@ -678,6 +747,71 @@
       })), (place) => jumpToFilter("place", place));
     }
 
+    function makeSense(group, entries) {
+      const entry = entries.find((row) => row.estado === "documentado" && lemmaKey(row.forma) === group.key)
+        || entries.find((row) => row.estado === "documentado") || entries[0];
+      const item = make("li", undefined, "surface sense-item");
+      item.append(make("h4", entry.equivalente || entry.forma));
+      if (entry.ejemplo) item.append(make("q", entry.ejemplo, "sense-example"));
+      item.append(make("p", entry.nota || entry.definicion, "sense-note"));
+
+      const meta = make("div", undefined, "sense-meta");
+      meta.append(badge(entry));
+      const place = entry.zona_documentada || (state.evidence.get(entry.id) || []).map(locationOf).find(Boolean);
+      const labels = [
+        lemmaKey(entry.forma) !== group.key ? entry.forma : "",
+        entry.registro, place
+      ].filter(Boolean);
+      if (labels.length) meta.append(make("span", labels.join(" · ")));
+      item.append(meta);
+
+      const detail = make("button", "Ver ficha", "text-button sense-detail");
+      detail.type = "button";
+      detail.setAttribute("aria-label", `Ver ficha de ${entry.forma}: ${entry.equivalente || entry.id}`);
+      detail.addEventListener("click", () => showDetail(entry));
+      item.append(detail);
+
+      const variants = [...new Map(entries.map((row) => [lemmaKey(row.forma), row])).values()]
+        .filter((row) => lemmaKey(row.forma) !== lemmaKey(entry.forma));
+      if (variants.length) {
+        const more = make("div", "También como", "sense-variants");
+        for (const variant of variants) {
+          const button = make("button", variant.forma, "text-button");
+          button.type = "button";
+          button.addEventListener("click", () => showDetail(variant));
+          more.append(button);
+        }
+        item.append(more);
+      }
+      return item;
+    }
+
+    function showSelectedSense() {
+      const group = state.senses.get(state.senseKey);
+      if (!group) return;
+      get("senses-name").textContent = group.label;
+      get("senses-summary").textContent = `${number.format(group.meanings.size)} sentidos registrados`;
+      get("senses-list").replaceChildren(...[...group.meanings.values()].map((entries) => makeSense(group, entries)));
+    }
+
+    function renderSenses() {
+      const select = get("senses-select");
+      const groups = [...state.senses.values()];
+      get("senses-layout").hidden = !groups.length;
+      get("senses-empty").hidden = Boolean(groups.length);
+      if (!groups.length) return;
+      if (!state.senses.has(state.senseKey)) {
+        state.senseKey = state.senses.has("manso") ? "manso" : groups[0].key;
+      }
+      select.replaceChildren(...groups.map((group) => new Option(`${group.label} · ${group.meanings.size}`, group.key)));
+      select.value = state.senseKey;
+      const count = number.format(groups.length);
+      get("senses-count").textContent = groups.length === 1
+        ? "1 palabra o expresión con varios sentidos"
+        : `${count} palabras y expresiones con varios sentidos`;
+      showSelectedSense();
+    }
+
     function showView(view) {
       state.view = view;
       for (const button of document.querySelectorAll("[data-view]")) {
@@ -685,9 +819,11 @@
         else button.removeAttribute("aria-current");
       }
       get("explore-view").hidden = !state.entries || view !== "explore";
+      get("senses-view").hidden = !state.entries || view !== "senses";
       get("coverage-view").hidden = !state.entries || view !== "coverage";
       if (!state.entries) return;
       if (view === "explore") renderResults();
+      else if (view === "senses") renderSenses();
       else renderCoverage();
     }
 
@@ -778,6 +914,10 @@
       });
     }
     get("coverage-order").addEventListener("change", renderCoverage);
+    get("senses-select").addEventListener("change", (event) => {
+      state.senseKey = event.currentTarget.value;
+      showSelectedSense();
+    });
     function movePage(direction) {
       state.page += direction;
       renderResults();
