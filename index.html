@@ -424,20 +424,35 @@
 
     function readDataset(content) {
       const { headers, lines } = parseCsv(content);
-      const kind = generalFields.every((field) => headers.includes(field)) ? "entries"
-        : regionalFields.every((field) => headers.includes(field)) ? "regional" : "";
-      if (!kind) throw new Error("El archivo tiene que usar las columnas del glosario o del índice regional.");
+      const unified = headers.includes("alcance");
+      const hasGeneralFields = generalFields.every((field) => headers.includes(field));
+      const hasRegionalFields = regionalFields.every((field) => headers.includes(field));
+      if (unified ? !hasGeneralFields || !hasRegionalFields : !hasGeneralFields && !hasRegionalFields) {
+        throw new Error("El archivo tiene que usar las columnas del glosario.");
+      }
       const ids = new Set();
-      const rows = lines.map((cells, index) => {
+      const entries = [];
+      const regional = [];
+      lines.forEach((cells, index) => {
         if (cells.length !== headers.length) throw new Error(`Revisá las columnas del registro ${index + 1}.`);
         const row = Object.fromEntries(headers.map((field, i) => [field, cells[i]]));
-        if (!row.id || (kind === "entries" && (!row.forma || ids.has(row.id)))) {
-          throw new Error(`Hay un ID vacío o duplicado, o una expresión sin nombre, en el registro ${index + 1}.`);
+        const scope = unified ? row.alcance : hasGeneralFields ? "general" : "regional";
+        if (scope !== "general" && scope !== "regional") {
+          throw new Error(`El alcance del registro ${index + 1} tiene que ser general o regional.`);
         }
+        if (!row.id) throw new Error(`Falta el ID del registro ${index + 1}.`);
+        if (scope === "regional") {
+          regional.push(row);
+          return;
+        }
+        if (!row.forma || ids.has(row.id)) {
+          throw new Error(`Hay un ID general duplicado o una expresión sin nombre en el registro ${index + 1}.`);
+        }
+        entries.push(row);
         ids.add(row.id);
-        return row;
       });
-      return { kind, rows };
+      if (unified) return { entries, regional };
+      return hasGeneralFields ? { entries } : { regional };
     }
 
     function normalize(value) {
@@ -837,7 +852,7 @@
       get("totals").hidden = !state.entries;
       if (!state.entries) {
         get("load-title").textContent = "Cargá el glosario";
-        get("load-message").textContent = "Elegí glosario_argentino.csv desde Cargar CSV. Podés agregar glosario_por_provincia.csv para consultar los lugares.";
+        get("load-message").textContent = "Elegí glosario_argentino.csv desde Cargar CSV para consultar las acepciones y sus registros regionales.";
         setNotice(warnings.join(" "));
         showView(state.view);
         return;
@@ -845,7 +860,7 @@
       indexData();
       syncControls();
       const unmatched = state.regional === null ? 0 : state.regional.length - state.matchingRegional.length;
-      if (state.regional === null) warnings.push("El índice regional no está cargado. Podés agregarlo desde Cargar CSV.");
+      if (state.regional === null) warnings.push("Este archivo no trae registros regionales. Para filtrar por lugar, cargá el CSV unificado.");
       if (unmatched) warnings.push(`${number.format(unmatched)} registros regionales quedaron fuera porque su ID no está en el glosario cargado.`);
       setNotice(warnings.join(" "));
       get("total-entries").textContent = number.format(state.entries.length);
@@ -856,22 +871,19 @@
     }
 
     async function loadFromProject() {
-      const paths = ["data/glosario_argentino.csv", "data/glosario_por_provincia.csv"];
       if (location.protocol === "file:") {
         refresh();
         return;
       }
-      const loaded = await Promise.allSettled(paths.map(async (path) => {
-        const response = await fetch(path, { cache: "no-cache" });
-        if (!response.ok) throw new Error(`No se pudo abrir ${path}.`);
-        return readDataset(await response.text());
-      }));
-      for (const result of loaded) {
-        if (result.status === "fulfilled" && state[result.value.kind] === null) {
-          state[result.value.kind] = result.value.rows;
-        }
+      try {
+        const response = await fetch("data/glosario_argentino.csv", { cache: "no-cache" });
+        if (!response.ok) throw new Error("No se pudo abrir glosario_argentino.csv.");
+        const dataset = readDataset(await response.text());
+        if (state.entries === null && state.regional === null) Object.assign(state, dataset);
+        refresh();
+      } catch (error) {
+        refresh([error.message]);
       }
-      refresh(loaded.filter((result) => result.status === "rejected").map((result) => result.reason.message));
     }
 
     get("choose-files").addEventListener("click", () => get("csv-files").click());
@@ -883,10 +895,13 @@
       try {
         for (const file of input.files) {
           try {
-            const { kind, rows } = readDataset(await file.text());
-            if (loaded.has(kind)) throw new Error("En esta selección ya hay un CSV del mismo tipo.");
-            state[kind] = rows;
-            loaded.add(kind);
+            const dataset = readDataset(await file.text());
+            const parts = Object.keys(dataset);
+            if (parts.some((part) => loaded.has(part))) {
+              throw new Error("En esta selección ya se cargaron esos datos del glosario.");
+            }
+            Object.assign(state, dataset);
+            parts.forEach((part) => loaded.add(part));
           } catch (error) {
             warnings.push(`${file.name}: ${error.message}`);
           }
