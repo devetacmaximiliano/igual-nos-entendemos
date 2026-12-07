@@ -25,7 +25,7 @@ Si preferís editar el CSV, podés mandar un pull request con los pasos de [Cóm
 
 ## Archivo de datos
 
-El [glosario argentino](data/glosario_argentino.csv) reúne **364 acepciones** y **121 registros regionales**, con al menos uno en cada una de las 23 provincias. Usá la columna `alcance` para ver las acepciones generales o el índice regional en la misma planilla.
+El [glosario argentino](data/glosario_argentino.csv) reúne **386 acepciones** y **130 registros regionales**, con al menos uno en cada una de las 23 provincias. Usá la columna `alcance` para ver las acepciones generales o el índice regional en la misma planilla.
 
 El CSV está en UTF-8 y usa coma como separador. Si la planilla muestra todo en una sola columna, elegí coma como delimitador al importar.
 
